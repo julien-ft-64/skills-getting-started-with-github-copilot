@@ -3,6 +3,28 @@ document.addEventListener("DOMContentLoaded", () => {
   const activitySelect = document.getElementById("activity");
   const signupForm = document.getElementById("signup-form");
   const messageDiv = document.getElementById("message");
+  const activityCards = new Map();
+
+  function updateActivityCard(activityName) {
+    const activityCard = activityCards.get(activityName);
+    if (!activityCard) {
+      return;
+    }
+
+    activityCard.participantList.replaceChildren();
+    activityCard.participants.forEach((participant) => {
+      const listItem = document.createElement("li");
+      listItem.textContent = participant;
+      activityCard.participantList.appendChild(listItem);
+    });
+
+    const hasParticipants = activityCard.participants.length > 0;
+    activityCard.participantList.classList.toggle("hidden", !hasParticipants);
+    activityCard.emptyState.classList.toggle("hidden", hasParticipants);
+    activityCard.spotsLeft.textContent = `${
+      activityCard.maxParticipants - activityCard.participants.length
+    } spots left`;
+  }
 
   // Function to fetch activities from API
   async function fetchActivities() {
@@ -24,8 +46,23 @@ document.addEventListener("DOMContentLoaded", () => {
           <h4>${name}</h4>
           <p>${details.description}</p>
           <p><strong>Schedule:</strong> ${details.schedule}</p>
-          <p><strong>Availability:</strong> ${spotsLeft} spots left</p>
+          <p><strong>Availability:</strong> <span class="spots-left">${spotsLeft} spots left</span></p>
+          <div class="activity-participants">
+            <h5>Participants</h5>
+            <ul class="participant-list"></ul>
+            <p class="participants-empty">No participants yet.</p>
+          </div>
         `;
+
+        const cardData = {
+          participants: [...details.participants],
+          maxParticipants: details.max_participants,
+          participantList: activityCard.querySelector(".participant-list"),
+          emptyState: activityCard.querySelector(".participants-empty"),
+          spotsLeft: activityCard.querySelector(".spots-left"),
+        };
+        activityCards.set(name, cardData);
+        updateActivityCard(name);
 
         activitiesList.appendChild(activityCard);
 
@@ -61,6 +98,11 @@ document.addEventListener("DOMContentLoaded", () => {
       if (response.ok) {
         messageDiv.textContent = result.message;
         messageDiv.className = "success";
+        const activityCard = activityCards.get(activity);
+        if (activityCard && !activityCard.participants.includes(email)) {
+          activityCard.participants.push(email);
+          updateActivityCard(activity);
+        }
         signupForm.reset();
       } else {
         messageDiv.textContent = result.detail || "An error occurred";
