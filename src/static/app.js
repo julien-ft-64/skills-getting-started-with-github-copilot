@@ -14,7 +14,50 @@ document.addEventListener("DOMContentLoaded", () => {
     activityCard.participantList.replaceChildren();
     activityCard.participants.forEach((participant) => {
       const listItem = document.createElement("li");
-      listItem.textContent = participant;
+
+      const participantName = document.createElement("span");
+      participantName.className = "participant-name";
+      participantName.textContent = participant;
+
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.className = "delete-participant";
+      deleteButton.textContent = "🗑";
+      deleteButton.setAttribute("aria-label", `Unregister ${participant}`);
+      deleteButton.title = `Unregister ${participant}`;
+      deleteButton.addEventListener("click", async () => {
+        try {
+          const response = await fetch(
+            `/activities/${encodeURIComponent(activityName)}/unregister?email=${encodeURIComponent(participant)}`,
+            { method: "DELETE" }
+          );
+          const result = await response.json();
+
+          if (response.ok) {
+            activityCard.participants = activityCard.participants.filter(
+              (email) => email !== participant
+            );
+            updateActivityCard(activityName);
+            messageDiv.textContent = result.message;
+            messageDiv.className = "success";
+          } else {
+            messageDiv.textContent = result.detail || "An error occurred";
+            messageDiv.className = "error";
+          }
+
+          messageDiv.classList.remove("hidden");
+          setTimeout(() => {
+            messageDiv.classList.add("hidden");
+          }, 5000);
+        } catch (error) {
+          messageDiv.textContent = "Failed to unregister participant.";
+          messageDiv.className = "error";
+          messageDiv.classList.remove("hidden");
+          console.error("Error unregistering participant:", error);
+        }
+      });
+
+      listItem.append(participantName, deleteButton);
       activityCard.participantList.appendChild(listItem);
     });
 
